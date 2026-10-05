@@ -21,7 +21,7 @@
     /* paper (light / calm utility) */
     --paper:#FFFFFF; --paper-soft:#F4F6FC; --paper-2:#ECEFF9;
     --line:#E3E8F5; --line-strong:#CDD5EA;
-    --t:#161B2E; --t-dim:#5C6584; --t-faint:#8A92AC;
+    --t:#161B2E; --t-dim:#5C6584; --t-faint:#676F8C; /* 4.6:1 on paper-soft — WCAG AA */
     --display:"Big Shoulders Display", system-ui, sans-serif;
     --body:"Hanken Grotesk", system-ui, sans-serif;
     --r:14px;
@@ -192,6 +192,11 @@
   @keyframes shine{to{left:125%}}
   .btn:hover{transform:translateY(-1px)}
   .link{color:var(--spotlight); font-weight:700; text-decoration:none; font-size:13px; cursor:pointer}
+  /* Paper screens: #2F6BFF is 4.16:1 on paper-soft; this keeps blue text/buttons at ≥4.5:1. Stage keeps the brighter blue. */
+  .paper{--spotlight:#2A62EE}
+  /* Standalone links get a ≥24px (≈41px) tap target; inline links in running text are exempt */
+  .link.center,.link.seeall{padding-block:12px}
+  .pbar .act{padding-block:12px; margin-block:-12px}
   .center{text-align:center} .muted{color:var(--t-dim)} .dark .muted{color:var(--ink-dim)}
 
   /* cards / rows */
@@ -320,6 +325,7 @@
   .note.info{background:rgba(47,107,255,.09); color:#2452c4} .dark .note.info{color:var(--spotlight-soft)}
   .note.gold{background:rgba(255,182,39,.13); color:#9a6a12} .dark .note.gold{color:var(--bulb-soft)}
   .note.pass{background:rgba(43,209,139,.13); color:#0E9E63} .dark .note.pass{color:#7CF0C2}
+  .paper .tag.pass,.paper .note.pass{color:#087A4B} /* ≥4.57:1 on the mint grounds */
   .note.danger{background:rgba(255,90,90,.12); color:#c33} .dark .note.danger{color:#ff9a9a}
   .note b{font-weight:800}
 
@@ -2856,10 +2862,10 @@
           <span class="prog"><i style="width:${f}%"></i></span></div>
         <ul class="why">${topBullets(c).map(bulletHTML).join('')}</ul>
         <a class="link seeall" href="#S-B3" data-id="${c.id}"
-           style="font-size:12px;margin-top:8px;display:inline-block">See all ${bulletCount(c)} reasons ›</a>
+           style="font-size:12px;display:inline-block">See all ${bulletCount(c)} reasons ›</a>
       </div>
       <button class="cand-x" data-id="${c.id}" aria-label="Remove ${c.name}"
-        style="flex:0 0 auto;background:none;border:none;cursor:pointer;padding:10px 12px;align-self:flex-start;color:var(--t-faint);font-size:16px">✕</button>
+        style="flex:0 0 auto;background:none;border:none;cursor:pointer;min-width:44px;min-height:44px;align-self:flex-start;color:var(--t-faint);font-size:16px">✕</button>
     </div>`;
   }
   function render(){
@@ -2946,8 +2952,8 @@
              answered theirs would be scored on all 5 bands.`}</p>
       <div class="muted" style="font-size:11.5px;margin-top:6px">
         ~${totalQs} questions · about ${mins} minutes</div>
-      <a class="link center" href="${first.screen}" style="margin-top:12px;display:block">Answer ${first.name} ›</a>
-      ${rest.map(g => `<a class="link center" href="${g.screen}" style="margin-top:8px;display:block">${g.name} ›</a>`).join('')}
+      <a class="link center" href="${first.screen}" style="display:block">Answer ${first.name} ›</a>
+      ${rest.map(g => `<a class="link center" href="${g.screen}" style="display:block">${g.name} ›</a>`).join('')}
       <div class="note" style="margin-top:12px">Optional, always. You're already
         matched — this only sharpens who we put in front of you next.</div>
     </div>`;
@@ -2988,7 +2994,7 @@
         We can't yet tell you which of them actually fits you — the more you answer,
         the better we can.</p>
       <a class="btn primary block" href="${first.screen}" style="margin-top:12px">Answer ${first.name} ›</a>
-      <a class="link center" href="#S-B4" style="margin-top:8px;display:block">See your standing ›</a>
+      <a class="link center" href="#S-B4" style="display:block">See your standing ›</a>
     </div>`;
   }
 
