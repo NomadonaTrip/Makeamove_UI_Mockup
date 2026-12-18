@@ -1,0 +1,91 @@
+// Copy into a Playwright test directory. Adapt selectors and state assertions.
+const { test, expect } = require('playwright/test');
+const { CRAFT_URL: url, CRAFT_TRIGGER: trigger, CRAFT_BACK: back,
+  CRAFT_ANCHOR: anchor, CRAFT_OPEN: open, CRAFT_CLOSED: closed,
+  CRAFT_SCOPE: scope } = process.env;
+if (![url, trigger, back, anchor, open, closed, scope].every(Boolean))
+  throw Error('Configure the seven CRAFT variables in references/verification.md');
+
+for (const width of [320, 390, 768]) {
+  test.describe(width + 'px', () => {
+    test.use({ viewport: {width, height: 844}, hasTouch: true });
+    test.beforeEach(async ({page}) => {
+      await page.goto(url);
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page.locator(closed)).toBeVisible();
+      await expect(page.locator(open)).toHaveCount(0);
+    });
+
+    async function inspect(page, initial, label) {
+      const box = await page.locator(anchor).boundingBox();
+      expect(box).toBeTruthy();
+      for (const key of ['x','y','width','height'])
+        expect.soft(Math.abs(box[key]-initial[key]), label+' anchor '+key).toBeLessThanOrEqual(1);
+      expect.soft(await page.evaluate(() => document.documentElement.scrollWidth-innerWidth),
+        label+' overflow').toBeLessThanOrEqual(1);
+    }
+
+    test('sample a synchronous CSS transition', async ({page}) => {
+      const initial = await page.locator(anchor).boundingBox();
+      const shot = label => expect(page).toHaveScreenshot(width+'-'+label+'.png',
+        { animations:'allow', maxDiffPixelRatio:0.001 });
+      await shot('before');
+      // Flush both layouts in one task to catch even short transitions.
+      const duration = await page.evaluate(({scope,trigger}) => {
+        const root = document.querySelector(scope);
+        const existing = new Set(root.getAnimations({subtree:true}));
+        document.querySelector(trigger).click();
+        const list = root.getAnimations({subtree:true}).filter(a =>
+          !existing.has(a) && Number.isFinite(a.effect.getComputedTiming().endTime));
+        for (const a of list) { a.pause(); a.currentTime=0; }
+        window.__craftFrames = list;
+        return Math.max(0,...list.map(a => a.effect.getComputedTiming().endTime));
+      }, {scope,trigger});
+      expect(duration,'No finite animation captured. Check scope and render timing').toBeGreaterThan(0);
+      for (const p of [25,50,75,100]) {
+        await page.evaluate(t => {
+          for (const a of window.__craftFrames)
+            a.currentTime=Math.min(t,a.effect.getComputedTiming().endTime);
+        },duration*p/100);
+        await inspect(page,initial,p+'%');
+        await shot(String(p));
+      }
+      await expect(page.locator(open)).toBeVisible();
+    });
+
+    for (const reduced of [false,true]) {
+      test(reduced?'reduced motion':'interrupt and reverse',async ({page}) => {
+        await page.emulateMedia({reducedMotion:reduced?'reduce':'no-preference'});
+        const initial = await page.locator(anchor).boundingBox();
+        await page.locator(trigger).tap();
+        await expect(page.locator(open)).toBeVisible();
+        const active = () => page.locator(scope).evaluate(el =>
+          el.getAnimations({subtree:true}).filter(a => a.playState==='running' &&
+            Number.isFinite(a.effect.getComputedTiming().endTime)).map(a =>
+            ({keys:Object.keys(a.effect.getKeyframes()[0]||{}),time:a.effect.getComputedTiming().endTime})));
+        if (reduced) {
+          for (const a of await active()) {
+            expect(a.time).toBeLessThanOrEqual(150);
+            expect(a.keys.filter(k=>!['opacity','offset','computedOffset','easing','composite'].includes(k))).toEqual([]);
+          }
+        } else {
+          await expect(page.locator(back)).toBeVisible();
+          expect((await active()).length,'Missed interruption window').toBeGreaterThan(0);
+        }
+        // Record animation activity at the actual reverse input.
+        await page.evaluate(scope => {
+          document.addEventListener('pointerdown', () => {
+            window.__craftInterrupted = document.querySelector(scope).getAnimations({subtree:true})
+              .some(a=>a.playState==='running' && Number.isFinite(a.effect.getComputedTiming().endTime));
+          },{once:true,capture:true});
+        },scope);
+        await page.locator(back).tap();
+        if (!reduced) expect(await page.evaluate(()=>window.__craftInterrupted)).toBe(true);
+        await expect.poll(active).toEqual([]);
+        await expect(page.locator(closed)).toBeVisible();
+        await expect(page.locator(open)).toHaveCount(0);
+        await inspect(page,initial,'return');
+      });
+    }
+  });
+}

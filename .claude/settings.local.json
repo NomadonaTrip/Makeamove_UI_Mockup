@@ -26,7 +26,8 @@
       "mcp__plugin_playwright_playwright__browser_close",
       "Bash(python3 -m http.server 3210)",
       "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://127.0.0.1:3210/index_primetime.html)",
-      "Bash(pkill -f \"http.server 3210\")"
+      "Bash(pkill -f \"http.server 3210\")",
+      "Bash(grep -ioE \"https?://[^\\\\\"' \\)]+|reference[^<]{0,100}|inspired[^<]{0,100}\")"
     ]
   }
 }
