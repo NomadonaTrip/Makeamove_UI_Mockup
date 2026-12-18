@@ -1,7 +1,13 @@
 docs/
 .playwright-mcp/
 .claude/
+.superpowers/
+superpowers/
+landingpage/
+landingpage_B/
 questions.md
 prompt.md
 prompt_2.md
 *.pptx
+.agents/
+prompts/

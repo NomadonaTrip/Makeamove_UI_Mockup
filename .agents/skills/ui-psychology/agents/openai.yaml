@@ -1,4 +1,0 @@
-interface:
-  display_name: "UI Psychology"
-  short_description: "Prioritize each screen around one informed action"
-  default_prompt: "Use $ui-psychology to identify the designer’s preferred action on each screen and revise the hierarchy to support it."
